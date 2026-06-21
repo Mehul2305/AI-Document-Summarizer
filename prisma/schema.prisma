@@ -1,0 +1,91 @@
+// AI Document Summarizer 2.0 - Database Schema
+// Enterprise Multi-Document Intelligence Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Documents ────────────────────────────────────────────────────────────────
+
+model Document {
+  id          String   @id @default(cuid())
+  title       String
+  fileName    String
+  fileType    String   // pdf, docx, txt, md, pptx
+  fileSize    Int
+  content     String   // Extracted text content
+  wordCount   Int      @default(0)
+  charCount   Int      @default(0)
+  pageCount   Int      @default(1)
+  status      String   @default("processing") // processing, ready, error
+  error       String?
+  tags        String   @default("[]") // JSON array
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  summaries    Summary[]
+  chatMessages ChatMessage[]
+}
+
+// ─── Summaries ───────────────────────────────────────────────────────────────
+
+model Summary {
+  id         String   @id @default(cuid())
+  documentId String
+  type       String   // short, medium, detailed, executive, bullet, action_items, key_insights
+  language   String   @default("english") // english, hindi, kannada, spanish, french, german, japanese
+  audience   String   @default("general") // beginner, student, engineer, executive, researcher
+  content    String
+  tokenCount Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+}
+
+// ─── Chat Sessions & Messages ──────────────────────────────────────────────────
+
+model ChatMessage {
+  id         String   @id @default(cuid())
+  documentId String
+  role       String   // user, assistant
+  content    String
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+}
+
+// ─── Document Comparisons ──────────────────────────────────────────────────────
+
+model Comparison {
+  id             String   @id @default(cuid())
+  documentAId   String
+  documentBId   String
+  similarities  String   // JSON string
+  differences   String   // JSON string
+  analysis      String
+  createdAt     DateTime @default(now())
+}
+
+// ─── Generated Quizzes ────────────────────────────────────────────────────────
+
+model Quiz {
+  id         String   @id @default(cuid())
+  documentId String
+  questions  String   // JSON array of {question, options, correctAnswer, explanation}
+  createdAt  DateTime @default(now())
+}
+
+// ─── Generated Flashcards ─────────────────────────────────────────────────────
+
+model FlashcardSet {
+  id         String   @id @default(cuid())
+  documentId String
+  title      String
+  cards      String   // JSON array of {front, back, difficulty}
+  createdAt  DateTime @default(now())
+}
