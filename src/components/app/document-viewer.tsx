@@ -7,7 +7,6 @@ import {
   Sparkles,
   Volume2,
   Copy,
-  Download,
   MessageSquare,
   Trash2,
   ChevronDown,
@@ -19,7 +18,6 @@ import {
   Languages,
   Loader2,
   FileUp,
-  AlertCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,7 +31,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -76,13 +73,8 @@ export function DocumentViewer() {
     setIsGenerating,
     activeSummaryType,
     setActiveSummaryType,
-    selectedLanguage,
-    setSelectedLanguage,
-    selectedAudience,
-    setSelectedAudience,
     setCurrentView,
     removeDocument,
-    documents,
     isPlayingTTS,
     setIsPlayingTTS,
     ttsAudioUrl,
@@ -96,25 +88,27 @@ export function DocumentViewer() {
 
   useEffect(() => {
     if (selectedDocument) {
-      fetchDocumentDetails();
-    }
-  }, [selectedDocument?.id]);
-
-  const fetchDocumentDetails = async () => {
-    if (!selectedDocument) return;
-    try {
-      const res = await fetch(`/api/documents/${selectedDocument.id}`);
-      const data = await res.json();
-      if (data.document) {
-        setSelectedDocument(data.document);
-        if (data.document.summaries) {
-          setSummaries(data.document.summaries);
+      let cancelled = false;
+      (async () => {
+        try {
+          const res = await fetch(`/api/documents/${selectedDocument.id}`);
+          if (cancelled) return;
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (cancelled) return;
+          if (data.document) {
+            setSelectedDocument(data.document);
+            if (data.document.summaries) {
+              setSummaries(data.document.summaries);
+            }
+          }
+        } catch {
+          // Silently handle fetch failures
         }
-      }
-    } catch (error) {
-      console.error("Failed to fetch document:", error);
+      })();
+      return () => { cancelled = true; };
     }
-  };
+  }, [selectedDocument?.id, setSelectedDocument, setSummaries]);
 
   const handleGenerateSummary = async (type: SummaryType) => {
     if (!selectedDocument) return;

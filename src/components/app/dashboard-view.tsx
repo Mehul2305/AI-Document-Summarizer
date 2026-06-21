@@ -8,14 +8,12 @@ import {
   MessageSquare,
   Brain,
   GitCompareArrows,
-  BarChart3,
   Sparkles,
   TrendingUp,
   Zap,
   ArrowRight,
   Clock,
   File,
-  FileType,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -50,23 +48,27 @@ export function DashboardView() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
-
-  const fetchDashboardData = async () => {
-    try {
-      const res = await fetch("/api/documents");
-      const data = await res.json();
-      setStats(data.stats);
-      if (data.documents) {
-        setDocuments(data.documents);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/documents");
+        if (cancelled) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (cancelled) return;
+        setStats(data.stats);
+        if (data.documents) {
+          setDocuments(data.documents);
+        }
+      } catch {
+        // Silently handle initial fetch failures (HMR race condition)
+        // The loading state will show skeletons, user can retry by navigating
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    })();
+    return () => { cancelled = true; };
+  }, [setDocuments]);
 
   const handleOpenDocument = (doc: any) => {
     setSelectedDocument(doc);

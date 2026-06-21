@@ -9,9 +9,7 @@ import {
   Monitor,
   Sparkles,
   Database,
-  Shield,
   Info,
-  Zap,
 } from "lucide-react";
 import {
   Card,
@@ -20,20 +18,18 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { useUIStore } from "@/store/ui-store";
 import { useTheme } from "next-themes";
 
 export function SettingsView() {
-  const { theme, setTheme } = useUIStore();
-  const { setTheme: setAppTheme } = useTheme();
+  const { theme: activeTheme, setTheme } = useTheme();
 
   const handleThemeChange = (newTheme: string) => {
-    setTheme(newTheme as "light" | "dark" | "system");
-    setAppTheme(newTheme);
+    setTheme(newTheme);
   };
+
+  // Derive display theme from next-themes resolved theme
+  const theme = activeTheme || "system";
 
   const themeOptions = [
     { value: "light", label: "Light", icon: Sun },
