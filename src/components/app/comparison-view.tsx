@@ -68,13 +68,20 @@ export function ComparisonView() {
         body: JSON.stringify({ documentAId: docAId, documentBId: docBId }),
       });
 
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `Server error (${res.status})`);
+      }
+
       const data = await res.json();
       if (data.analysis) {
         setComparisonResult(data.analysis);
         toast.success("Comparison complete!");
+      } else {
+        throw new Error("No analysis in response");
       }
-    } catch {
-      toast.error("Failed to compare documents");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to compare documents");
     } finally {
       setIsComparing(false);
     }

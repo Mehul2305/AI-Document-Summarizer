@@ -127,13 +127,20 @@ export function DocumentViewer() {
         }),
       });
 
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `Server error (${res.status})`);
+      }
+
       const data = await res.json();
       if (data.summary) {
         addSummary(data.summary);
         toast.success(`${type.replace("_", " ")} summary generated!`);
+      } else {
+        throw new Error("No summary in response");
       }
     } catch (error) {
-      toast.error("Failed to generate summary");
+      toast.error(error instanceof Error ? error.message : "Failed to generate summary");
     } finally {
       setIsGenerating(false);
       setActiveSummaryType(null);
@@ -156,7 +163,10 @@ export function DocumentViewer() {
         body: JSON.stringify({ text: text.substring(0, 1024) }),
       });
 
-      if (!res.ok) throw new Error("TTS failed");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `TTS failed (${res.status})`);
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       setTtsAudioUrl(url);
@@ -168,7 +178,7 @@ export function DocumentViewer() {
         }
       }, 100);
     } catch (error) {
-      toast.error("Failed to generate speech");
+      toast.error(error instanceof Error ? error.message : "Failed to generate speech");
       setIsPlayingTTS(false);
     }
   };
@@ -181,17 +191,18 @@ export function DocumentViewer() {
   const handleDelete = async () => {
     if (!selectedDocument) return;
     try {
-      await fetch("/api/documents", {
+      const res = await fetch("/api/documents", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: selectedDocument.id }),
       });
+      if (!res.ok) throw new Error(`Delete failed (${res.status})`);
       removeDocument(selectedDocument.id);
       setSelectedDocument(null);
       setCurrentView("dashboard");
       toast.success("Document deleted");
-    } catch {
-      toast.error("Failed to delete document");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete document");
     }
   };
 
@@ -447,19 +458,19 @@ export function DocumentViewer() {
       <Collapsible open={contentOpen} onOpenChange={setContentOpen}>
         <Card>
           <CollapsibleTrigger asChild>
-            <button className="w-full">
+            <div className="w-full cursor-pointer">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base flex items-center gap-2">
                     <FileText className="h-4 w-4" />
                     Document Content
                   </CardTitle>
-                  <Button variant="ghost" size="sm" className="h-7">
+                  <span className="p-1.5 rounded-md hover:bg-accent transition-colors">
                     {contentOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  </Button>
+                  </span>
                 </div>
               </CardHeader>
-            </button>
+            </div>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent>

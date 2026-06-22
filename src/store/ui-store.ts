@@ -125,7 +125,7 @@ export const useUIStore = create<UIState>((set) => ({
   activeSummaryType: null,
   setActiveSummaryType: (type) => set({ activeSummaryType: type }),
   isGenerating: false,
-  setIsGenerating: (generating) => set({ isGenerating }),
+  setIsGenerating: (generating) => set({ isGenerating: generating }),
   selectedLanguage: 'english',
   setSelectedLanguage: (lang) => set({ selectedLanguage: lang }),
   selectedAudience: 'general',

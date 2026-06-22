@@ -68,15 +68,23 @@ export function FlashcardsView() {
           cardCount,
         }),
       });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `Server error (${res.status})`);
+      }
+
       const data = await res.json();
       if (data.cards) {
         setFlashcards(data.cards);
         setCurrentIndex(0);
         setIsFlipped(false);
         toast.success(`Generated ${data.cards.length} flashcards!`);
+      } else {
+        throw new Error("No cards in response");
       }
-    } catch {
-      toast.error("Failed to generate flashcards");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to generate flashcards");
     } finally {
       setIsGeneratingFlashcards(false);
     }

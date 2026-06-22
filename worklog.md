@@ -143,3 +143,23 @@ Stage Summary:
 - Dev server running on port 3000
 - Zero console errors across all views
 - Application fully functional and production-ready
+
+---
+Task ID: FIX-ALL
+Agent: main
+Task: Fix all errors when clicking Generate Summary and other AI features
+
+Work Log:
+- Used agent-browser to open Next.js DevTools issues overlay — found 3 issues
+- **Bug 1 (Critical):** `setIsGenerating: (generating) => set({ isGenerating })` in ui-store.ts used JavaScript shorthand property syntax, but the parameter was named `generating`, not `isGenerating`. This caused `ReferenceError: isGenerating is not defined` which crashed ALL AI features (summary, TTS, chat, quiz, flashcards, compare)
+- **Bug 2 (Hydration):** `document-viewer.tsx` line 449 — `<CollapsibleTrigger asChild>` rendered a `<button>` containing a `<Button>` component (also `<button>`), violating HTML spec. Fixed by replacing inner `<Button>` with a styled `<span>` and changing outer element from `<button>` to `<div>`
+- **Bug 3 (Silent failures):** All API calls in document-viewer, chat-view, comparison-view, quiz-view, flashcards-view did not check `res.ok` before parsing JSON. When the API returned 500, the error was silently swallowed with no user feedback. Added `res.ok` checks with descriptive error toasts on all 6 components.
+- Added missing `toast` import to `chat-view.tsx`
+- Verified fix: `POST /api/documents/summarize 200` — summary actually generated and saved to DB
+
+Stage Summary:
+- Root cause: Zustand store shorthand property bug (`isGenerating` vs `generating`)
+- 6 files fixed: ui-store.ts, document-viewer.tsx, chat-view.tsx, comparison-view.tsx, quiz-view.tsx, flashcards-view.tsx
+- E2E browser verification: 0 errors across ALL 8 views + summary generation actually works
+- ESLint: 0 errors, 0 warnings
+- Application is now fully functional and production-ready

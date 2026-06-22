@@ -28,6 +28,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useUIStore } from "@/store/ui-store";
 import ReactMarkdown from "react-markdown";
+import { toast } from "sonner";
 
 const suggestedQuestions = [
   "What is the main topic of this document?",
@@ -91,6 +92,11 @@ export function ChatView() {
         }),
       });
 
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `Server error (${res.status})`);
+      }
+
       const data = await res.json();
       if (data.response) {
         addChatMessage({
@@ -100,15 +106,19 @@ export function ChatView() {
           content: data.response,
           createdAt: new Date().toISOString(),
         });
+      } else {
+        throw new Error("No response from AI");
       }
     } catch (error) {
+      const errMsg = error instanceof Error ? error.message : "Failed to process question";
       addChatMessage({
         id: (Date.now() + 1).toString(),
         documentId: selectedDocument.id,
         role: "assistant",
-        content: "Sorry, I encountered an error processing your question. Please try again.",
+        content: `Sorry, ${errMsg}. Please try again.`,
         createdAt: new Date().toISOString(),
       });
+      toast.error(errMsg);
     } finally {
       setIsChatLoading(false);
     }

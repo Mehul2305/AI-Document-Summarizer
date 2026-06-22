@@ -82,13 +82,20 @@ export function QuizView() {
         }),
       });
 
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.error || `Server error (${res.status})`);
+      }
+
       const data = await res.json();
       if (data.questions) {
         setQuizQuestions(data.questions);
         toast.success(`Generated ${data.questions.length} questions!`);
+      } else {
+        throw new Error("No questions in response");
       }
-    } catch {
-      toast.error("Failed to generate quiz");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to generate quiz");
     } finally {
       setIsGeneratingQuiz(false);
     }
