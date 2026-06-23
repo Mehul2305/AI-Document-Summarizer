@@ -50,5 +50,12 @@ test
 prompt
 
 server.log
+
+# Database
+/db/
+
+# Z.ai scripts
+/.zscripts/
+
 # Skills directory
 /skills/
